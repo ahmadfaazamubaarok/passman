@@ -4,8 +4,9 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  TouchableOpacity,
 } from 'react-native';
-import { Edit3, Bell, Trash2 } from 'lucide-react-native';
+import { Edit3, Bell, Trash2, RefreshCw } from 'lucide-react-native';
 import { Colors, Radius } from '../constants/theme';
 import { Account } from '../types';
 import { BrandIcon } from './BrandIcon';
@@ -20,6 +21,7 @@ interface AccountDetailModalProps {
   onClose: () => void;
   onDelete?: () => void;
   onEdit?: () => void;
+  onRotate?: () => void;
 }
 
 export const AccountDetailModal: React.FC<AccountDetailModalProps> = ({
@@ -28,6 +30,7 @@ export const AccountDetailModal: React.FC<AccountDetailModalProps> = ({
   onClose,
   onDelete,
   onEdit,
+  onRotate,
 }) => {
   // Simpan akun terakhir agar saat transisi tutup, isi tidak mendadak blank
   const lastAccountRef = useRef<Account | null>(account);
@@ -102,6 +105,17 @@ export const AccountDetailModal: React.FC<AccountDetailModalProps> = ({
             <Text style={styles.reminderTitle}>Pengingat Rotasi Sandi</Text>
             <Text style={styles.reminderInterval}>{getReminderStatus()}</Text>
           </View>
+          {targetAccount.reminderIntervalDays && onRotate && (
+            <TouchableOpacity
+              style={styles.rotateBadgeBtn}
+              onPress={onRotate}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <RefreshCw size={13} color={Colors.eagerGreen} />
+              <Text style={styles.rotateBadgeText}>Reset</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Tombol Aksi: Hapus di KIRI, Edit di KANAN */}
@@ -219,5 +233,21 @@ const styles = StyleSheet.create({
   },
   editBtnWrapper: {
     flex: 1.5,
+  },
+  rotateBadgeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: `${Colors.eagerGreen}18`,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: `${Colors.eagerGreen}40`,
+    gap: 4,
+  },
+  rotateBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.eagerGreen,
   },
 });

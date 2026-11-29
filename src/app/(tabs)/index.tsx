@@ -12,6 +12,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { Search, Plus } from 'lucide-react-native';
+import { useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius, Typography } from '../../constants/theme';
@@ -28,6 +29,7 @@ const CARD_SLOT = 84; // Tinggi kartu (72) + margin bawah (12)
 
 export default function VaultScreen() {
   const insets = useSafeAreaInsets();
+  const { openAccountId } = useLocalSearchParams<{ openAccountId?: string }>();
   const {
     accounts,
     loadAccounts,
@@ -39,6 +41,7 @@ export default function VaultScreen() {
     updateAccount,
     deleteAccount,
     reorderAccounts,
+    markRotated,
   } = useVaultStore();
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -60,6 +63,16 @@ export default function VaultScreen() {
   useEffect(() => {
     loadAccounts();
   }, []);
+
+  // Tangani pembukaan langsung akun saat diarahkan dari notifikasi
+  useEffect(() => {
+    if (openAccountId && accounts.length > 0) {
+      const target = accounts.find((a) => a.id === openAccountId);
+      if (target) {
+        setSelectedAccount(target);
+      }
+    }
+  }, [openAccountId, accounts]);
 
   const handleCopyPrimary = async (account: Account) => {
     const primaryField =
@@ -351,6 +364,17 @@ export default function VaultScreen() {
             setTimeout(() => {
               setDeletingAccount(acc);
             }, 100);
+          }
+        }}
+        onRotate={async () => {
+          if (selectedAccount) {
+            await markRotated(selectedAccount.id);
+            const nowIso = new Date().toISOString();
+            setSelectedAccount({
+              ...selectedAccount,
+              lastRotatedAt: nowIso,
+              updatedAt: nowIso,
+            });
           }
         }}
       />

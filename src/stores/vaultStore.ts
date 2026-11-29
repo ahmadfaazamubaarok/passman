@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Account, AccountCategory } from '../types';
+import { useNotificationStore } from './notificationStore';
 
 const STORAGE_KEY = '@passman_vault_accounts';
 
@@ -25,7 +26,8 @@ const INITIAL_ACCOUNTS: Account[] = [
     color: '#00569e',
     isFavorite: true,
     reminderIntervalDays: 90,
-    lastRotatedAt: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString(),
+    // 93 hari lalu -> Terlambat jatuh tempo 3 hari (menghasilkan notifikasi nyata)
+    lastRotatedAt: new Date(Date.now() - 93 * 24 * 60 * 60 * 1000).toISOString(),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     fields: [
@@ -60,7 +62,8 @@ const INITIAL_ACCOUNTS: Account[] = [
     color: '#24292e',
     isFavorite: false,
     reminderIntervalDays: 90,
-    lastRotatedAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
+    // 88 hari lalu -> Mendekati jatuh tempo (2 hari lagi)
+    lastRotatedAt: new Date(Date.now() - 88 * 24 * 60 * 60 * 1000).toISOString(),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     fields: [
@@ -186,12 +189,16 @@ export const useVaultStore = create<VaultState>((set, get) => ({
           category: normalizeCategory(a.category) as AccountCategory,
         }));
         set({ accounts: normalized, isLoading: false });
+        // Sinkronisasi otomatis notifikasi rotasi berdasarkan data akun nyata
+        useNotificationStore.getState().syncAccountNotifications(normalized);
       } else {
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_ACCOUNTS));
         set({ accounts: INITIAL_ACCOUNTS, isLoading: false });
+        useNotificationStore.getState().syncAccountNotifications(INITIAL_ACCOUNTS);
       }
     } catch {
       set({ accounts: INITIAL_ACCOUNTS, isLoading: false });
+      useNotificationStore.getState().syncAccountNotifications(INITIAL_ACCOUNTS);
     }
   },
 
@@ -214,21 +221,53 @@ export const useVaultStore = create<VaultState>((set, get) => ({
     const updated = [account, ...get().accounts];
     set({ accounts: updated });
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+    // Catat notifikasi aktivitas nyata
+    await useNotificationStore.getState().addNotification({
+      title: 'Item Baru Ditambahkan',
+      message: `Akun "${account.name}" berhasil disimpan ke dalam brankas.`,
+      type: 'success',
+      accountId: newId,
+    });
+    // Sinkronkan pengingat jika ada interval
+    useNotificationStore.getState().syncAccountNotifications(updated);
+
     return newId;
   },
 
   updateAccount: async (id, updates) => {
+    const oldAccount = get().accounts.find((a) => a.id === id);
     const updated = get().accounts.map((a) =>
       a.id === id ? { ...a, ...updates, updatedAt: new Date().toISOString() } : a
     );
     set({ accounts: updated });
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+    const name = updates.name || oldAccount?.name || 'Item';
+    await useNotificationStore.getState().addNotification({
+      title: 'Sandi Berhasil Diperbarui',
+      message: `Kata sandi akun "${name}" berhasil diperbarui.`,
+      type: 'success',
+      accountId: id,
+    });
+    // Sinkronkan ulang pengingat rotasi
+    useNotificationStore.getState().syncAccountNotifications(updated);
   },
 
   deleteAccount: async (id) => {
+    const target = get().accounts.find((a) => a.id === id);
     const updated = get().accounts.filter((a) => a.id !== id);
     set({ accounts: updated });
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+    if (target) {
+      await useNotificationStore.getState().addNotification({
+        title: 'Item Dihapus',
+        message: `Akun "${target.name}" telah dihapus dari brankas.`,
+        type: 'security',
+      });
+    }
+    useNotificationStore.getState().syncAccountNotifications(updated);
   },
 
   reorderAccounts: async (fromId: string, toId: string) => {
@@ -251,12 +290,22 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   },
 
   markRotated: async (id) => {
+    const target = get().accounts.find((a) => a.id === id);
     const now = new Date().toISOString();
     const updated = get().accounts.map((a) =>
       a.id === id ? { ...a, lastRotatedAt: now, updatedAt: now } : a
     );
     set({ accounts: updated });
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+    const name = target?.name || 'Akun';
+    await useNotificationStore.getState().addNotification({
+      title: 'Rotasi Sandi Berhasil',
+      message: `Masa rotasi kata sandi "${name}" berhasil direset ke hari ini.`,
+      type: 'success',
+      accountId: id,
+    });
+    useNotificationStore.getState().syncAccountNotifications(updated);
   },
 
   exportBackup: async () => {
@@ -265,6 +314,11 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       exportedAt: new Date().toISOString(),
       accounts: get().accounts,
     };
+    await useNotificationStore.getState().addNotification({
+      title: 'Cadangan Brankas Berhasil',
+      message: 'Data cadangan brankas terenkripsi berhasil disalin ke papan klip.',
+      type: 'success',
+    });
     return JSON.stringify(data, null, 2);
   },
 
@@ -274,6 +328,12 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       if (parsed && Array.isArray(parsed.accounts)) {
         set({ accounts: parsed.accounts });
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.accounts));
+        await useNotificationStore.getState().addNotification({
+          title: 'Pemulihan Cadangan Berhasil',
+          message: `${parsed.accounts.length} akun berhasil dipulihkan ke dalam brankas.`,
+          type: 'success',
+        });
+        useNotificationStore.getState().syncAccountNotifications(parsed.accounts);
         return true;
       }
       return false;

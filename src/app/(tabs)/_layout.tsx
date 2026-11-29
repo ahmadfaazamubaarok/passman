@@ -1,12 +1,18 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform, Pressable } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Key, Bell, Zap, Settings } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
+import { useNotificationStore } from '../../stores/notificationStore';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { unreadCount, loadNotifications } = useNotificationStore();
+
+  useEffect(() => {
+    loadNotifications();
+  }, []);
 
   return (
     <Tabs
@@ -63,6 +69,14 @@ export default function TabLayout() {
         name="notifications"
         options={{
           title: 'Notifikasi',
+          tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: Colors.danger,
+            color: Colors.paperWhite,
+            fontSize: 10,
+            fontWeight: '700',
+            lineHeight: 14,
+          },
           tabBarIcon: ({ color, focused }) => (
             <Bell size={23} color={color} strokeWidth={focused ? 2.6 : 2} />
           ),
