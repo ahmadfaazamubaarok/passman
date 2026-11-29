@@ -1,65 +1,76 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Design tokens strictly following DESIGN.md
+ * Duolingo-inspired Storybook theme on Paper White
  */
 
-import '@/global.css';
-
-import { Platform } from 'react-native';
-
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
+  // Primary Duolingo-inspired palette
+  eagerGreen: '#58cc02',
+  storybookGreen: '#d7ffb8',
+  sparkBlue: '#1cb0f6',
+  freshLeaf: '#a5ed6e',
+  nightInk: '#000437',
+  
+  // Neutrals & Surfaces
+  paperWhite: '#ffffff',
+  surface: '#f7f7f7',
+  charcoal: '#4b4b4b',
+  pencilGray: '#777777',
+  fadedGray: '#afafaf',
+  border: '#e5e5e5',
+  borderLight: '#f0f0f0',
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+  // Semantics
+  danger: '#e50914',
+  dangerSurface: '#fee8e8',
+  warning: '#ff9900',
+  warningSurface: '#fdf4e7',
+  infoSurface: '#e8f0fe',
+  info: '#4285f4',
+  successSurface: '#e6f4ea',
+};
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+export const Radius = {
+  sm: 8,
+  md: 10,
+  button: 12,
+  card: 14,
+  largeCard: 16,
+  pill: 24,
+  full: 9999,
+};
 
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
-
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Typography = {
+  titleLarge: {
+    fontSize: 30,
+    fontWeight: '800' as const,
+    color: Colors.charcoal,
+  },
+  titleMedium: {
+    fontSize: 22,
+    fontWeight: '700' as const,
+    color: Colors.charcoal,
+  },
+  headline: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+    color: Colors.charcoal,
+  },
+  body: {
+    fontSize: 16,
+    fontWeight: '500' as const,
+    color: Colors.charcoal,
+  },
+  bodySmall: {
+    fontSize: 14,
+    fontWeight: '500' as const,
+    color: Colors.pencilGray,
+  },
+  caption: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: Colors.pencilGray,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase' as const,
+  },
+};
